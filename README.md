@@ -27,46 +27,17 @@ Rather than relying on traditional server hosting, MARA uses managed AWS service
 
 ## AWS Architecture
 
-```text
-                       VISITOR
-                          |
-                          v
-                  mara.photography
-                          |
-                          v
-                  Amazon Route 53
-                    DNS resolution
-                          |
-                          v
-                  Amazon CloudFront
-                  HTTPS / CDN / Cache
-                          |
-              +-----------+-----------+
-              |                       |
-              v                       v
-       Origin Access             Contact form
-       Control (OAC)              JavaScript
-              |                       |
-              v                       v
-        Amazon S3               API Gateway
-      Private bucket             HTTP API
-      Website assets                 |
-                                     v
-                                 AWS Lambda
-                               Python backend
-                               Input validation
-                                     |
-                                     v
-                                 Amazon SES
-                               Email delivery
-                                     |
-                                     v
-                              Outlook mailbox
-```
+![MARA Photography AWS Architecture](docs/architecture/mara-photography-aws-architecture.drawio.drawio.png)
 
-AWS Certificate Manager (ACM) provides the TLS certificate used by CloudFront.
+[View editable architecture diagram (draw.io)](docs/architecture/mara-photography-aws-architecture.drawio)
 
-Amazon CloudWatch supports Lambda troubleshooting and operational monitoring. Amazon Simple Notification Service (SNS) is used for selected Amazon SES delivery-problem notifications.
+The architecture consists of two main application flows:
+
+**Website delivery:** Visitors resolve the custom domain through Amazon Route 53. The DNS alias records direct traffic to Amazon CloudFront, which delivers website assets from a private Amazon S3 bucket using Origin Access Control (OAC). AWS Certificate Manager (ACM) provides the TLS certificate associated with CloudFront.
+ 
+**Contact form:** The visitor's browser sends contact submissions directly to an Amazon API Gateway HTTP API. API Gateway invokes the Python AWS Lambda function, which validates the input and uses Amazon SES to send the email to a predefined Outlook recipient.
+
+**Monitoring and permissions:** AWS IAM provides the Lambda execution role and its restricted SES permissions. Amazon CloudWatch collects Lambda execution logs and metrics. An SES configuration set publishes selected email delivery events to Amazon SNS, which forwards notifications to the configured email destination.
 
 ### Architecture decisions
 
